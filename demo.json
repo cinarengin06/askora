@@ -1,0 +1,15 @@
+{
+ "mode":"demo",
+ "grade":6,
+ "page":{"questions":["m1","m2","m3"],"selected":["m1","m3"],"expectedSolveCalls":2},
+ "items":[
+ {"id":"m1","subject":"Matematik","text":"3/4 + 1/2","response":"4/6","answer":"5/4","check":"Bir yarım kaç çeyrek eder?"},
+ {"id":"m2","subject":"Matematik","text":"1/3 mü 1/4 mü büyük?","answer":"1/3","check":"Aynı bütün daha çok parçaya ayrılırsa tek parça nasıl değişir?"},
+ {"id":"m3","subject":"Matematik","text":"1/2 = ?/4","answer":"2","check":"Aynı yarımı altıda birlerle gösterebilir misin?"},
+ {"id":"f1","subject":"Fen Bilimleri","text":"Aynı yönde 3 N ve 2 N kuvvetin bileşkesi nedir?","answer":"Aynı yönde 5 N","check":"Oklar hangi yöne bakıyor?"},
+ {"id":"t1","subject":"Türkçe","text":"Yağmur dindi. Ela şemsiyesini kapattı. Neden?","answer":"Yağmur durduğu için.","check":"Hangi sözcük sana ipucu verdi?"},
+ {"id":"s1","subject":"Sosyal Bilgiler","text":"1920, 1919 ve 1923 yıllarını eskiden yeniye diz.","answer":"1919, 1920, 1923","check":"Zaman çizgisinin başına neyi koyarsın?"},
+ {"id":"d1","subject":"Din Kültürü ve Ahlak Bilgisi","text":"Bir konuda karar vermeden önce başkalarının görüşünü almaya ne denir?","answer":"İstişare","check":"Bir karar öncesi kimin fikrini alırdın?"}
+ ],
+ "week":{"groups":[["m1","m2"],["m3"],["f1"],["t1"]],"expectedRelatedGroups":2,"expectedRelatedItems":3,"note":"Örnek gözlemlerde ilk üç soruda eş parçalarla ilgili zorlanma varsayılmıştır. Yalnız soru metninden çıkarım yapma."}
+}

@@ -1,0 +1,53 @@
+import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
+import { analysisRequest } from '../../../src/contracts.ts';
+import { createProvider, providerConfig } from '../../../server/providers.ts';
+
+const maxBytes = 12_500_000;
+const reply = (status: number, body: unknown = {}) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+Deno.serve(async (request: Request) => {
+  if (request.method !== 'POST') return reply(405);
+  const token = /^Bearer (\S+)$/.exec(request.headers.get('Authorization') ?? '')?.[1];
+  if (!token) return reply(401);
+  const url = Deno.env.get('SUPABASE_URL');
+  const key = Deno.env.get('SUPABASE_ANON_KEY');
+  const config = providerConfig.safeParse({
+    provider: 'gemini',
+    model: Deno.env.get('AI_MODEL') || 'gemini-3.6-flash',
+    apiKey: Deno.env.get('GEMINI_API_KEY'),
+  });
+  if (!config.success || !url || !key) return reply(503);
+  if (Number(request.headers.get('content-length')) > maxBytes) return reply(413);
+  try {
+    const client = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      global: { headers: { Authorization: 'Bearer ' + token } },
+    });
+    const { data: { user }, error } = await client.auth.getUser(token);
+    if (error || !user?.email_confirmed_at || user.is_anonymous) return reply(401);
+    const { data: profile } = await client.from('profiles').select('grade').eq('owner_id', user.id).single();
+    if (!profile) return reply(403);
+
+    if (!request.body) return reply(400);
+    const decoder = new TextDecoder();
+    let size = 0;
+    let body = '';
+    for await (const chunk of request.body) {
+      size += chunk.byteLength;
+      if (size > maxBytes) return reply(413);
+      body += decoder.decode(chunk, { stream: true });
+    }
+    let value: unknown;
+    try { value = JSON.parse(body + decoder.decode()); } catch { return reply(400); }
+    const parsed = analysisRequest.safeParse(value);
+    if (!parsed.success) return reply(422);
+    const input = parsed.data;
+    const provider = createProvider(config.data);
+    if (input.action === 'detect') return reply(200, await provider.detect(input.image));
+    if (input.grade !== profile.grade) return reply(409);
+    return reply(200, await provider.solve(input));
+  } catch (error) {
+    return reply(error instanceof Error && error.name === 'TimeoutError' ? 504 : 502);
+  }
+});

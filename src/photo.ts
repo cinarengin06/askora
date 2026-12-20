@@ -1,0 +1,50 @@
+import { Directory, File, Paths } from 'expo-file-system';
+import * as Picker from 'expo-image-picker';
+
+const staging = new Directory(Paths.cache, 'askora-session');
+export function removePhoto(uri?: string) {
+  if (!uri || !uri.startsWith(staging.uri.replace(/\/$/, '') + '/')) return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch { /* Retry when the session closes. */ }
+}
+export function clearPhotos() {
+  try {
+    if (staging.exists) staging.delete();
+  } catch { /* Retry at the next launch. */ }
+}
+
+export async function pickPhoto(camera: boolean, crop = true) {
+  if (camera) {
+    const permission = await Picker.requestCameraPermissionsAsync();
+    if (!permission.granted) throw new Error('Galeriden seçebilir veya kamera iznini ayarlardan açabilirsiniz.');
+  }
+  const options: Picker.ImagePickerOptions = { mediaTypes: ['images'], allowsEditing: crop, quality: 0.85, exif: false };
+  const result = await (camera ? Picker.launchCameraAsync(options) : Picker.launchImageLibraryAsync(options));
+  if (result.canceled) return;
+  const source = new File(result.assets[0].uri);
+  staging.create({ idempotent: true, intermediates: true });
+  const destination = new File(staging, Date.now() + '-' + source.name);
+  if (source.uri.startsWith(Paths.cache.uri) && source.uri.includes('/ImagePicker/')) source.move(destination);
+  else source.copy(destination);
+  return destination.uri;
+}
+
+export async function encodePhoto(uri: string, region?: import('./services').Region) {
+  const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
+  const context = ImageManipulator.manipulate(uri);
+  const source = await context.renderAsync();
+  const [x, y, w, h] = region?.bbox ?? [0, 0, 1, 1];
+  const width = Math.floor(source.width * w);
+  const height = Math.floor(source.height * h);
+  if (!width || !height) throw new Error('Fotoğraf sınırlarını kontrol edin.');
+  context.crop({ originX: Math.floor(x * source.width), originY: Math.floor(y * source.height), width, height });
+  if (Math.max(width, height) > 2048) context.resize(width > height ? { width: 2048 } : { height: 2048 });
+  const image = await context.renderAsync();
+  const file = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
+  try {
+    if (!file.base64 || file.base64.length > 5_999_970) throw new Error('Fotoğrafı kırpıp tekrar deneyin.');
+    return 'data:image/jpeg;base64,' + file.base64;
+  } finally { new File(file.uri).delete(); }
+}
