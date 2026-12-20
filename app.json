@@ -9,6 +9,15 @@
     "plugins": [
       "expo-router",
       [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 260,
+          "resizeMode": "contain",
+          "backgroundColor": "#FFFDF7"
+        }
+      ],
+      [
         "expo-image-picker",
         {
           "cameraPermission": "Askora soru fotoğrafı çekmek için kameraya erişmek ister.",

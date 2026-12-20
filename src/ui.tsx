@@ -4,8 +4,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import token from '../tokens.json';
+import { EMAIL_LOGIN_ENABLED } from './features';
 
 export const c = token;
+const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#fffdf7"/><path d="M21 52L39 21" stroke="#7927a5" stroke-width="15" stroke-linecap="round"/><path d="M43 56L56 34" stroke="#ffb37c" stroke-width="15" stroke-linecap="round"/></svg>';
+export function Brand() {
+  return <View style={s.brandRow}><SvgXml xml={logo} width={40} height={40} /><Text style={s.brand}>Askora</Text></View>;
+}
+export function ProgressDots({ active, total = 2 }: { active: number; total?: number }) {
+  return <View accessibilityLabel={`Tanıtım ${active + 1} / ${total}`} style={s.dots}>
+    {Array.from({ length: total }, (_, index) => <View key={index} style={[s.dot, index === active && s.activeDot]} />)}
+  </View>;
+}
 export function Copy({ children }: { children: ReactNode }) { return <Text style={s.copy}>{children}</Text>; }
 export function Title({ children, serif = false }: { children: ReactNode; serif?: boolean }) {
   return <Text accessibilityRole="header" style={[s.title, serif && s.serif]}>{children}</Text>;
@@ -24,14 +34,14 @@ export function Button({ label, onPress, primary = false, selected, disabled = f
     <Text style={[s.buttonText, { color }, compact && { fontSize: 14 }]}>{selected ? '✓  ' : ''}{label}</Text>
   </Pressable>;
 }
-export function Screen({ children, nav = false, footer }: { children: ReactNode; nav?: boolean; footer?: ReactNode }) {
+export function Screen({ children, nav = false, footer, modeBadge = true }: { children: ReactNode; nav?: boolean; footer?: ReactNode; modeBadge?: boolean }) {
   const router = useRouter();
-  const mode = process.env.EXPO_PUBLIC_ASKORA_MODE === 'demo' ? 'Demo' : 'Canlı';
+  const mode = process.env.EXPO_PUBLIC_ASKORA_MODE === 'demo' || !EMAIL_LOGIN_ENABLED ? 'Demo' : 'Canlı';
   return <SafeAreaView style={s.safe}>
     <View style={s.header}>
       {router.canGoBack() && <Pressable accessibilityRole="button" accessibilityLabel="Geri" style={s.icon} onPress={() => router.back()}><Feather name="chevron-left" size={24} color={c.text} /></Pressable>}
       <View style={{ flex: 1 }} />
-      <Text style={s.badge}>{mode}</Text>
+      {modeBadge && <Text style={s.badge}>{mode}</Text>}
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>{children}</ScrollView>
     {footer && <View style={s.footer}>{footer}</View>}
@@ -49,6 +59,10 @@ export const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 18, gap: 5 },
   icon: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
   brand: { color: c.text, fontSize: 27, fontWeight: '900', letterSpacing: -1, flex: 1 },
+  brandRow: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 },
+  dots: { flexDirection: 'row', alignSelf: 'center', alignItems: 'center', gap: 8, paddingVertical: 4 },
+  dot: { width: 8, height: 8, borderRadius: 8, backgroundColor: '#d9c7df' },
+  activeDot: { width: 24, backgroundColor: c.primary },
   badge: { color: c.primary, backgroundColor: c.surface, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 4, fontWeight: '700' },
   body: { paddingHorizontal: 20, paddingTop: 10, paddingBottom: 22, gap: 12, width: '100%', maxWidth: 560, alignSelf: 'center' },
   footer: { paddingHorizontal: 20, paddingVertical: 8, gap: 4, width: '100%', maxWidth: 560, alignSelf: 'center' },

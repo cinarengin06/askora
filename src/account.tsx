@@ -8,9 +8,9 @@ import { createLiveService } from './live';
 import { encodePhoto } from './photo';
 import { Session } from './state';
 import { demoService } from './demo';
+import { EMAIL_LOGIN_ENABLED } from './features';
 
 const mode = process.env.EXPO_PUBLIC_ASKORA_MODE ?? 'live';
-const EMAIL_LOGIN_ENABLED = false;
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 const endpoint = process.env.EXPO_PUBLIC_ANALYSIS_URL || (url ? url.replace(/\/$/, '') + '/functions/v1/analysis' : undefined);
@@ -49,11 +49,10 @@ export function Account({ children }: { children: ReactNode }) {
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
   if (mode === 'demo') return <Session service={demoService}>{children}</Session>;
+  if (client && live && owner) return <Session key={owner} service={live} account={{ owner, client }}>{children}</Session>;
+  if (!EMAIL_LOGIN_ENABLED) return <Session service={demoService}>{children}</Session>;
   if (!client || !live) return <Screen><Title>Canlı bağlantı eksik</Title>
     <Copy>Supabase adresini, yayımlanabilir anahtarı ve analiz sunucusunu kontrol edin.</Copy></Screen>;
-  if (owner) return <Session key={owner} service={live} account={{ owner, client }}>{children}</Session>;
-  if (!EMAIL_LOGIN_ENABLED) return <Screen><Title>Giriş geçici olarak kapalı</Title>
-    <Copy>E-posta ile giriş Askora’da şimdilik kullanılamıyor.</Copy></Screen>;
   async function sendCode() {
     const address = sentEmail || email.trim();
     if (!client || busy || !address) return;
