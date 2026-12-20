@@ -33,7 +33,7 @@ const hybrid = live ? createHybridService(live, demoService) : demoService;
 export function Account({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState('');
   const [anonymous, setAnonymous] = useState(false);
-  const [authReady, setAuthReady] = useState(mode === 'demo' || EMAIL_LOGIN_ENABLED || !client || !live);
+  const [authReady, setAuthReady] = useState(mode === 'demo' || !client || !live);
   const [authProblem, setAuthProblem] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -82,14 +82,19 @@ export function Account({ children }: { children: ReactNode }) {
   }, []);
   useEffect(() => {
     const subscription = client?.auth.onAuthStateChange((event, session) => {
+      if (EMAIL_LOGIN_ENABLED) {
+        const user = session?.user;
+        setOwner(user?.email_confirmed_at && !user.is_anonymous ? user.id : '');
+        setAuthReady(true);
+      }
       if (event === 'SIGNED_OUT') { setEmail(''); setCode(''); setSentEmail(''); setResendWait(0); setMessage(''); }
     });
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
   if (mode === 'demo') return <Session service={demoService}>{children}</Session>;
   if (client && live && owner) return <Session key={owner} service={EMAIL_LOGIN_ENABLED ? live : hybrid} account={{ owner, client, anonymous }}>{children}</Session>;
+  if (!authReady) return <Screen modeBadge={false}><Title>Askora hazırlanıyor</Title><Copy>Güvenli veli oturumu açılıyor…</Copy></Screen>;
   if (!EMAIL_LOGIN_ENABLED && client && live) {
-    if (!authReady) return <Screen modeBadge={false}><Title>Askora hazırlanıyor</Title><Copy>Güvenli veli oturumu açılıyor…</Copy></Screen>;
     return <Screen modeBadge={false}><Title>Canlı analiz açılamadı</Title>
       <Copy>{authProblem || 'Supabase oturumu başlatılamadı. Bağlantıyı kontrol edip uygulamayı yeniden açın.'}</Copy>
       <Button primary label="Tekrar dene" onPress={() => void retryAnonymousSession()} />
@@ -125,12 +130,16 @@ export function Account({ children }: { children: ReactNode }) {
     setBusy(true);
     setMessage('');
     try {
-      const { error } = await client.auth.verifyOtp({
+      const { data, error } = await client.auth.verifyOtp({
         email: sentEmail,
         token: code.trim(),
         type: 'email',
       });
       if (error) throw error;
+      if (!data.session?.user.email_confirmed_at || data.session.user.is_anonymous) {
+        setMessage('Veli oturumu açılamadı. Yeni kod isteyin.');
+        return;
+      }
       setCode('');
     } catch {
       setMessage('Kod geçersiz veya süresi dolmuş. Yeni kod isteyin.');
