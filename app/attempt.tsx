@@ -49,7 +49,8 @@ export default function AttemptScreen() {
     } finally { setBusy(false); }
   }
   const allReady = questions.every(q => state.attempts[q.id]?.status);
-  return <Screen footer={<Button primary label={busy ? 'Sorular işleniyor…' : state.account ? 'Analiz et' : 'Örnek analizi gör'} disabled={busy || !allReady} onPress={() => void analyze()} />}>
+  const isExample = page.id.startsWith('demo-');
+  return <Screen footer={<Button primary label={busy ? 'Sorular işleniyor…' : isExample ? 'Örnek analizi gör' : 'Analiz et'} disabled={busy || !allReady} onPress={() => void analyze()} />}>
     <Title>Ne oldu?</Title>
     <View style={s.row}>{questions.map((q, index) => <Button key={q.id} label={'Soru ' + q.number + (state.attempts[q.id]?.status ? ' · Hazır' : '')}
       selected={number === index} onPress={() => { setNumber(index); setError(''); }} />)}</View>

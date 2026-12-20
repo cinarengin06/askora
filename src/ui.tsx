@@ -37,7 +37,7 @@ export function Button({ label, onPress, primary = false, selected, disabled = f
 }
 export function Screen({ children, nav = false, footer, modeBadge = true }: { children: ReactNode; nav?: boolean; footer?: ReactNode; modeBadge?: boolean }) {
   const router = useRouter();
-  const mode = process.env.EXPO_PUBLIC_ASKORA_MODE === 'demo' || !EMAIL_LOGIN_ENABLED ? 'Demo' : 'Canlı';
+  const mode = process.env.EXPO_PUBLIC_ASKORA_MODE === 'demo' ? 'Demo' : EMAIL_LOGIN_ENABLED ? 'Canlı' : 'AI';
   return <SafeAreaView style={s.safe}>
     <View style={s.header}>
       {router.canGoBack() && <Pressable accessibilityRole="button" accessibilityLabel="Geri" style={s.icon} onPress={() => router.back()}><Feather name="chevron-left" size={24} color={c.text} /></Pressable>}

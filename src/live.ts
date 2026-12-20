@@ -23,7 +23,7 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
       if (!photo) throw new Error('Bir fotoğraf seçin.');
       const page = pageSchema.parse(await request({ action: 'detect', image: await encode(photo) }));
       // Never use model-generated keys as properties on an attempts object.
-      return { ...page, regions: page.regions.map((region, index) => ({ ...region, id: 'q' + index })) };
+      return { ...page, id: 'live-' + page.id, regions: page.regions.map((region, index) => ({ ...region, id: 'q' + index })) };
     },
     async solve({ page, region, grade, attempt, photo }) {
       if (!photo || !region.readable) throw new Error('Sorunun tamamını çekin.');

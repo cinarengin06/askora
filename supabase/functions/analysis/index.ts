@@ -25,9 +25,9 @@ Deno.serve(async (request: Request) => {
       global: { headers: { Authorization: 'Bearer ' + token } },
     });
     const { data: { user }, error } = await client.auth.getUser(token);
-    if (error || !user?.email_confirmed_at || user.is_anonymous) return reply(401);
-    const { data: profile } = await client.from('profiles').select('grade').eq('owner_id', user.id).single();
-    if (!profile) return reply(403);
+    if (error || !user || (!user.is_anonymous && !user.email_confirmed_at)) return reply(401);
+    const { data: profile } = await client.from('profiles').select('grade').eq('owner_id', user.id).maybeSingle();
+    if (!profile && !user.is_anonymous) return reply(403);
 
     if (!request.body) return reply(400);
     const decoder = new TextDecoder();
@@ -45,7 +45,7 @@ Deno.serve(async (request: Request) => {
     const input = parsed.data;
     const provider = createProvider(config.data);
     if (input.action === 'detect') return reply(200, await provider.detect(input.image));
-    if (input.grade !== profile.grade) return reply(409);
+    if (profile && input.grade !== profile.grade) return reply(409);
     return reply(200, await provider.solve(input));
   } catch (error) {
     return reply(error instanceof Error && error.name === 'TimeoutError' ? 504 : 502);

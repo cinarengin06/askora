@@ -19,12 +19,12 @@ export default function Home() {
     try {
       photo = source ? await pickPhoto(source === 'camera') : undefined;
       if (source && !photo) return;
-      const page = await state.service.detect(state.account ? { photo } : { photo, example });
+      const page = await state.service.detect({ photo, example });
       state.start(page, photo);
       router.push('/selection');
     } catch (error) {
       removePhoto(photo);
-      setError(error instanceof Error && error.message.includes('kamera iznini') ? error.message : 'Fotoğraf işlenemedi. Görüntüyü ve bağlantıyı kontrol edin.');
+      setError(error instanceof Error ? error.message : 'Fotoğraf işlenemedi. Görüntüyü ve bağlantıyı kontrol edin.');
     }
     finally { setBusy(false); }
   }
@@ -41,14 +41,14 @@ export default function Home() {
     <Button icon="image" label="Galeriden seç" disabled={busy} onPress={() => void begin('multi', 'gallery')} />
     {error ? <Card warm><Text accessibilityLiveRegion="polite" style={{ color: c.text }}>{error}</Text></Card> : null}
     {busy && <Copy>Soruları ayırıyoruz…</Copy>}
-    {!state.account && <Button label="Örnek sayfayla dene" icon="file-text" disabled={busy} onPress={() => void begin('multi')} />}
+    <Button label="Örnek analizi gör · Demo" icon="file-text" disabled={busy} onPress={() => void begin('multi')} />
     <Heading>Son çalışmalar</Heading>
     {state.history.length ? <Button label={state.history[0].region.topic + '  ›'} onPress={() => router.push('/history')} />
       : <Copy>İlk soruyla başlayın. Çalıştığınız konular burada birikecek.</Copy>}
     {!state.account && <>
-    <Button label="Örnek haftayı incele" onPress={() => router.push('/progress')} />
-    <Heading>Diğer örnekler</Heading>
-    {examples.map(([id, label]) => <Button key={id} label={label} disabled={busy} onPress={() => void begin(id)} />)}
+      <Button label="Örnek haftayı incele · Demo" onPress={() => router.push('/progress')} />
+      <Heading>Diğer demo örnekleri</Heading>
+      {examples.map(([id, label]) => <Button key={id} label={label} disabled={busy} onPress={() => void begin(id)} />)}
     </>}
   </Screen>;
 }

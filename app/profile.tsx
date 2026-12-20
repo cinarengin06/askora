@@ -15,8 +15,8 @@ export default function Profile() {
       <Button key={grade} label={grade + '. sınıf'} selected={state.grade === grade} onPress={() => state.setGrade(grade)} />)}</View>
     {!!state.profileError && <Copy>{state.profileError}</Copy>}
     {state.account ? <>
-      <Copy>Takma ad ve sınıf yalnızca veli hesabınızla ilişkilendirilir.</Copy>
-      <Button label="Çıkış yap" onPress={() => void state.account?.client.auth.signOut({ scope: 'local' })} />
+      <Copy>{state.account.anonymous ? 'E-posta girişi kapalı. Profiliniz bu cihazın geçici oturumuna bağlanır; uygulama verisi silinirse oturum geri alınamaz.' : 'Takma ad ve sınıf veli hesabınızla ilişkilendirilir.'}</Copy>
+      {!state.account.anonymous && <Button label="Çıkış yap" onPress={() => void state.account?.client.auth.signOut({ scope: 'local' })} />}
     </> : <Copy>Demo sınıf tercihini cihazda saklar. Takma ad ve çalışmalar oturum boyunca görünür.</Copy>}
   </Screen>;
 }

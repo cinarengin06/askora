@@ -3,7 +3,7 @@ import { clearPhotos, removePhoto } from './photo';
 import Storage from '@react-native-async-storage/async-storage';
 import { type Attempt, type Page, type RecordItem } from './services';
 
-type Account = { owner: string; client: import('@supabase/supabase-js').SupabaseClient };
+type Account = { owner: string; client: import('@supabase/supabase-js').SupabaseClient; anonymous: boolean };
 type Service = import('./services').AnalysisService;
 function useSession(service: Service, account?: Account) {
   const [profileError, setProfileError] = useState('');

@@ -13,7 +13,7 @@ cp -n .env.example .env
 
 `.env` içinde `EXPO_PUBLIC_SUPABASE_URL` ve `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` değerlerini ayarlayın. `EXPO_PUBLIC_ANALYSIS_URL` boş bırakıldığında uygulama aynı Supabase projesinin `/functions/v1/analysis` adresini kullanır. `npm start` ile Expo geliştirme sunucusunu başlatın. Telefona kurulmuş bağımsız uygulama, internet üzerinden Supabase’e bağlanır. Expo Go ile geliştirme sırasında Metro gerekir.
 
-Hesapsız örnekler için `EXPO_PUBLIC_ASKORA_MODE=demo` seçilebilir. Varsayılan `live` modu doğrulanmış veli oturumu ister.
+`EXPO_PUBLIC_ASKORA_MODE=demo` sabit örnekleri yerel olarak çalıştırır. `live` modunda fotoğraf yükleme gerçek analiz servisine gider. E-posta girişi geçici olarak kapalıysa uygulama Supabase anonim veli oturumu açar; örnek düğmesi açıkça demo olarak kalır. Hosted Supabase projesinde Authentication → Sign In / Providers bölümünde **Allow anonymous sign-ins** etkin olmalıdır.
 
 ## E-posta koduyla giriş
 
@@ -29,7 +29,7 @@ Yeni bir ortam için `supabase/migrations` altındaki başlangıç şemasını u
 supabase functions deploy analysis --project-ref "$PROJECT_REF"
 ```
 
-`analysis` işlevi, gelen Bearer belirtecini Supabase Auth ile doğrular. Onaylı e-posta, veliye ait profil ve sınıf eşleşmesi gerekir. Veritabanı sorguları oturum sahibinin RLS kurallarına tabidir. Eski JWT imzasına özgü ağ geçidi kontrolü kapalıdır.
+`analysis` işlevi, gelen Bearer belirtecini Supabase Auth ile doğrular. Doğrulanmış veli oturumlarında profil ve sınıf eşleşmesini, anonim veli oturumlarında varsa profil sınıfını kontrol eder. Veritabanı sorguları oturum sahibinin RLS kurallarına tabidir. Eski JWT imzasına özgü ağ geçidi kontrolü kapalıdır.
 
 Algılama sırasında sayfa fotoğrafı, çözüm sırasında seçilen bölge, ilgili ortak metin ve varsa işlem fotoğrafı Gemini’ye iletilir. İşlev görselleri istek belleğinde işler. Profil Supabase’de, soru geçmişi ve mini kontroller uygulama oturumunda tutulur.
 

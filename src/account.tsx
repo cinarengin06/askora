@@ -9,6 +9,7 @@ import { encodePhoto } from './photo';
 import { Session } from './state';
 import { demoService } from './demo';
 import { EMAIL_LOGIN_ENABLED } from './features';
+import { createHybridService } from './hybrid';
 
 const mode = process.env.EXPO_PUBLIC_ASKORA_MODE ?? 'live';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
@@ -27,9 +28,13 @@ const live = client && endpoint ? createLiveService(endpoint, async () => {
   const { data } = await client.auth.getSession();
   return data.session?.access_token ?? '';
 }, encodePhoto, key) : null;
+const hybrid = live ? createHybridService(live, demoService) : demoService;
 
 export function Account({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
+  const [authReady, setAuthReady] = useState(mode === 'demo' || EMAIL_LOGIN_ENABLED || !client || !live);
+  const [authProblem, setAuthProblem] = useState('');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sentEmail, setSentEmail] = useState('');
@@ -42,15 +47,54 @@ export function Account({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [resendWait]);
   useEffect(() => {
+    if (!client || mode === 'demo' || EMAIL_LOGIN_ENABLED) return;
+    let active = true;
+    const subscription = client.auth.onAuthStateChange((event, session) => {
+      const user = session?.user;
+      const accepted = !!user && (!!user.is_anonymous || !!user.email_confirmed_at);
+      if (event === 'INITIAL_SESSION' && !accepted) return;
+      setOwner(accepted && user ? user.id : '');
+      setAnonymous(accepted && !!user?.is_anonymous);
+      setAuthProblem('');
+      setAuthReady(true);
+    });
+    void (async () => {
+      try {
+        const { data: { session } } = await client.auth.getSession();
+        let user = session?.user;
+        if (!user || (!user.is_anonymous && !user.email_confirmed_at)) {
+          const { data, error } = await client.auth.signInAnonymously();
+          if (error || !data.user || !data.session) throw error ?? new Error('Guest session unavailable');
+          user = data.user;
+        }
+        if (!active) return;
+        const accepted = !!user && (!!user.is_anonymous || !!user.email_confirmed_at);
+        setOwner(accepted && user ? user.id : '');
+        setAnonymous(accepted && !!user?.is_anonymous);
+        setAuthProblem('');
+      } catch {
+        if (active) setAuthProblem('Geçici oturum açılamadı. Bağlantıyı kontrol edin; Supabase’de Anonymous Sign-ins kapalıysa açın.');
+      } finally {
+        if (active) setAuthReady(true);
+      }
+    })();
+    return () => { active = false; subscription.data.subscription.unsubscribe(); };
+  }, []);
+  useEffect(() => {
     const subscription = client?.auth.onAuthStateChange((event, session) => {
-      setOwner(session?.user.email_confirmed_at ? session.user.id : '');
       if (event === 'SIGNED_OUT') { setEmail(''); setCode(''); setSentEmail(''); setResendWait(0); setMessage(''); }
     });
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
   if (mode === 'demo') return <Session service={demoService}>{children}</Session>;
-  if (client && live && owner) return <Session key={owner} service={live} account={{ owner, client }}>{children}</Session>;
-  if (!EMAIL_LOGIN_ENABLED) return <Session service={demoService}>{children}</Session>;
+  if (client && live && owner) return <Session key={owner} service={EMAIL_LOGIN_ENABLED ? live : hybrid} account={{ owner, client, anonymous }}>{children}</Session>;
+  if (!EMAIL_LOGIN_ENABLED && client && live) {
+    if (!authReady) return <Screen modeBadge={false}><Title>Askora hazırlanıyor</Title><Copy>Güvenli veli oturumu açılıyor…</Copy></Screen>;
+    return <Screen modeBadge={false}><Title>Canlı analiz açılamadı</Title>
+      <Copy>{authProblem || 'Supabase oturumu başlatılamadı. Bağlantıyı kontrol edip uygulamayı yeniden açın.'}</Copy>
+      <Button primary label="Tekrar dene" onPress={() => void retryAnonymousSession()} />
+    </Screen>;
+  }
   if (!client || !live) return <Screen><Title>Canlı bağlantı eksik</Title>
     <Copy>Supabase adresini, yayımlanabilir anahtarı ve analiz sunucusunu kontrol edin.</Copy></Screen>;
   async function sendCode() {
@@ -98,6 +142,21 @@ export function Account({ children }: { children: ReactNode }) {
   async function resendCode() {
     if (busy || resendWait > 0) return;
     await sendCode();
+  }
+  async function retryAnonymousSession() {
+    if (!client) return;
+    setAuthReady(false);
+    setAuthProblem('');
+    try {
+      const { data, error } = await client.auth.signInAnonymously();
+      if (error || !data.user || !data.session) throw error ?? new Error('Guest session unavailable');
+      setOwner(data.user.id);
+      setAnonymous(true);
+    } catch {
+      setAuthProblem('Geçici oturum açılamadı. Bağlantıyı kontrol edin; Supabase’de Anonymous Sign-ins kapalıysa açın.');
+    } finally {
+      setAuthReady(true);
+    }
   }
   return <Screen>
     <Title>{sentEmail ? 'E-postanı kontrol et' : 'Veli girişi'}</Title>
