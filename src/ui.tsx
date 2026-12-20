@@ -3,11 +3,9 @@ import { Pressable, ScrollView, StyleSheet, Text, View, Platform } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
-import { SvgXml } from 'react-native-svg';
 import token from '../tokens.json';
 
 export const c = token;
-const logo = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" rx="20" fill="#fffdf7"/><path d="M21 52L39 21" stroke="#7927a5" stroke-width="15" stroke-linecap="round"/><path d="M43 56L56 34" stroke="#ffb37c" stroke-width="15" stroke-linecap="round"/></svg>';
 export function Copy({ children }: { children: ReactNode }) { return <Text style={s.copy}>{children}</Text>; }
 export function Title({ children, serif = false }: { children: ReactNode; serif?: boolean }) {
   return <Text accessibilityRole="header" style={[s.title, serif && s.serif]}>{children}</Text>;
@@ -32,8 +30,7 @@ export function Screen({ children, nav = false, footer }: { children: ReactNode;
   return <SafeAreaView style={s.safe}>
     <View style={s.header}>
       {router.canGoBack() && <Pressable accessibilityRole="button" accessibilityLabel="Geri" style={s.icon} onPress={() => router.back()}><Feather name="chevron-left" size={24} color={c.text} /></Pressable>}
-      <SvgXml xml={logo} width={36} height={36} />
-      <Text style={s.brand}>Askora</Text>
+      <View style={{ flex: 1 }} />
       <Text style={s.badge}>{mode}</Text>
     </View>
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.body}>{children}</ScrollView>
@@ -49,7 +46,7 @@ export function Screen({ children, nav = false, footer }: { children: ReactNode;
 }
 export const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: c.background },
-  header: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 18, gap: 5 },
+  header: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 18, gap: 5 },
   icon: { minWidth: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center', marginLeft: -12 },
   brand: { color: c.text, fontSize: 27, fontWeight: '900', letterSpacing: -1, flex: 1 },
   badge: { color: c.primary, backgroundColor: c.surface, borderRadius: 12, overflow: 'hidden', paddingHorizontal: 10, paddingVertical: 4, fontWeight: '700' },
