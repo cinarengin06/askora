@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { TextInput } from 'react-native';
 import { Button, Copy, Screen, Title, s } from './ui';
@@ -20,7 +21,7 @@ function validUrl(value?: string): value is string {
   } catch { return false; }
 }
 const client = mode === 'live' && validUrl(url) && key && validUrl(endpoint)
-  ? createClient(url, key, { auth: { persistSession: false, detectSessionInUrl: false } }) : null;
+  ? createClient(url, key, { auth: { storage: AsyncStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
 const live = client && endpoint ? createLiveService(endpoint, async () => {
   const { data } = await client.auth.getSession();
   return data.session?.access_token ?? '';
@@ -29,13 +30,20 @@ const live = client && endpoint ? createLiveService(endpoint, async () => {
 export function Account({ children }: { children: ReactNode }) {
   const [owner, setOwner] = useState('');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [sentEmail, setSentEmail] = useState('');
+  const [resendWait, setResendWait] = useState(0);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
+    if (!resendWait) return;
+    const timer = setTimeout(() => setResendWait(current => Math.max(0, current - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendWait]);
+  useEffect(() => {
     const subscription = client?.auth.onAuthStateChange((event, session) => {
       setOwner(session?.user.email_confirmed_at ? session.user.id : '');
-      if (event === 'SIGNED_OUT') { setEmail(''); setMessage(''); }
+      if (event === 'SIGNED_OUT') { setEmail(''); setCode(''); setSentEmail(''); setResendWait(0); setMessage(''); }
     });
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
@@ -43,24 +51,71 @@ export function Account({ children }: { children: ReactNode }) {
   if (!client || !live) return <Screen><Title>Canlı bağlantı eksik</Title>
     <Copy>Supabase adresini, yayımlanabilir anahtarı ve analiz sunucusunu kontrol edin.</Copy></Screen>;
   if (owner) return <Session key={owner} service={live} account={{ owner, client }}>{children}</Session>;
-  async function submit(register: boolean) {
-    if (!client || busy) return;
+  async function sendCode() {
+    const address = sentEmail || email.trim();
+    if (!client || busy || !address) return;
     setBusy(true);
+    setMessage('');
     try {
-      const credentials = { email: email.trim(), password };
-      const { error } = register ? await client.auth.signUp(credentials) : await client.auth.signInWithPassword(credentials);
+      const { error } = await client.auth.signInWithOtp({
+        email: address.toLowerCase(),
+      });
       if (error) throw error;
-      setMessage(register ? 'E-postanızdaki doğrulama bağlantısını açıp giriş yapın.' : '');
-      setPassword('');
-    } catch { setMessage('İşlem tamamlanamadı. E-posta adresini, parolayı ve bağlantıyı kontrol edin.'); }
-    finally { setBusy(false); }
+      setSentEmail(address.toLowerCase());
+      setResendWait(60);
+      setCode('');
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : '';
+      setMessage(/email address not authorized/i.test(detail)
+        ? 'Bu e-posta adresine kod göndermek için Supabase projesinde özel SMTP ayarı gerekiyor.'
+        : 'Kod gönderilemedi. E-posta adresini ve bağlantıyı kontrol edip yeniden deneyin.');
+    } finally {
+      setBusy(false);
+    }
   }
-  return <Screen><Title>Veli girişi</Title>
-    <Copy>Yalnızca veliler hesap açabilir. E-posta adresiniz ve profiliniz Supabase’de saklanır. Çalışmalar bu oturumda görünür.</Copy>
-    <TextInput style={s.field} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholder="Veli e-postası" accessibilityLabel="Veli e-postası" />
-    <TextInput style={s.field} value={password} onChangeText={setPassword} secureTextEntry placeholder="Parola" accessibilityLabel="Parola" />
-    {!!message && <Copy>{message}</Copy>}
-    <Button primary label="Giriş yap" disabled={busy || !email || !password} onPress={() => void submit(false)} />
-    <Button label="Veli hesabı oluştur" disabled={busy || !email || !password} onPress={() => void submit(true)} />
+
+  async function verifyCode() {
+    if (!client || busy || code.trim().length !== 6) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      const { error } = await client.auth.verifyOtp({
+        email: sentEmail,
+        token: code.trim(),
+        type: 'email',
+      });
+      if (error) throw error;
+      setCode('');
+    } catch {
+      setMessage('Kod geçersiz veya süresi dolmuş. Yeni kod isteyin.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendCode() {
+    if (busy || resendWait > 0) return;
+    await sendCode();
+  }
+  return <Screen>
+    <Title>{sentEmail ? 'E-postanı kontrol et' : 'Veli girişi'}</Title>
+    <Copy>{sentEmail
+      ? `${sentEmail} adresine gelen son 6 haneli kodu gir.`
+      : 'Giriş yapmak veya veli hesabı oluşturmak için e-posta adresini doğrula.'}</Copy>
+    {sentEmail ? <>
+      <TextInput style={s.field} value={code} onChangeText={value => setCode(value.replace(/\D/g, '').slice(0, 6))}
+        keyboardType="number-pad" textContentType="oneTimeCode" autoComplete="one-time-code" maxLength={6}
+        returnKeyType="done" onSubmitEditing={() => void verifyCode()} placeholder="6 haneli kod" accessibilityLabel="6 haneli doğrulama kodu" />
+      {!!message && <Copy>{message}</Copy>}
+      <Button primary label={busy ? 'Giriş yapılıyor…' : 'Giriş yap'} disabled={busy || !/^\d{6}$/.test(code)} onPress={() => void verifyCode()} />
+      <Button label={resendWait ? `Yeniden göndermek için ${resendWait} sn bekle` : 'Tekrar gönder'} disabled={busy || resendWait > 0} onPress={() => void resendCode()} />
+      <Button label="E-postayı değiştir" disabled={busy} onPress={() => { setSentEmail(''); setCode(''); setResendWait(0); setMessage(''); }} />
+    </> : <>
+      <TextInput style={s.field} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+        autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={() => void sendCode()}
+        placeholder="veli@ornek.com" accessibilityLabel="Veli e-posta adresi" />
+      {!!message && <Copy>{message}</Copy>}
+      <Button primary label={busy ? 'Kod gönderiliyor…' : 'Kod gönder'} disabled={busy || !email.trim()} onPress={() => void sendCode()} />
+    </>}
   </Screen>;
 }

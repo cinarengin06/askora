@@ -15,9 +15,15 @@ cp -n .env.example .env
 
 Hesapsız örnekler için `EXPO_PUBLIC_ASKORA_MODE=demo` seçilebilir. Varsayılan `live` modu doğrulanmış veli oturumu ister.
 
+## E-posta koduyla giriş
+
+Veli, yalnızca e-posta adresini girer ve gelen tek kullanımlık 6 haneli kodu uygulamada doğrular. Yerel Supabase Auth için `supabase/config.jsonc`, `supabase/templates/magic_link.html` şablonunu kullanır.
+
+Askora'nın Supabase projesinde de **Authentication → Emails → Magic link or OTP** şablonu `{{ .Token }}` içerecek şekilde ayarlanmalıdır. Supabase yönetim ekranı bu şablonu düzenlemek için özel SMTP yapılandırması istiyor; özel SMTP olmadan varsayılan gönderim yalnızca proje ekibindeki önceden yetkilendirilmiş e-posta adreslerine gider. Bu nedenle canlı projede SMTP ve OTP e-posta şablonu ayarlanmadan herkese çalışan kod teslimi tamamlanmış sayılmaz.
+
 ## Supabase ve Gemini
 
-Yeni bir ortam için `supabase/migrations` altındaki başlangıç şemasını uygulayın ve e-posta doğrulamasını açın. Supabase Edge Functions Secrets bölümüne `GEMINI_API_KEY` ve isteğe bağlı `AI_MODEL` ekleyin. Model anahtarı yalnızca sunucuda kullanılır.
+Yeni bir ortam için `supabase/migrations` altındaki başlangıç şemasını uygulayın. Supabase Edge Functions Secrets bölümüne `GEMINI_API_KEY` ve isteğe bağlı `AI_MODEL` ekleyin. Model anahtarı yalnızca sunucuda kullanılır.
 
 ```sh
 supabase functions deploy analysis --project-ref "$PROJECT_REF"
