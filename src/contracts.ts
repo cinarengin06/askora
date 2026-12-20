@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { regionSchema, statuses } from './services';
+import { regionSchema, statuses } from './services.ts';
 
 const jpeg = z.string().max(6_000_000).regex(/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+=*$/);
 export const analysisRequest = z.discriminatedUnion('action', [

@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { pageSchema, solutionSchema, observationSchema, coachSchema, resultSchema } from '../src/services';
-import { type AnalysisRequest } from '../src/contracts';
+import { pageSchema, solutionSchema, observationSchema, coachSchema, resultSchema } from '../src/services.ts';
+import { type AnalysisRequest } from '../src/contracts.ts';
 
 export const providerConfig = z.object({
   provider: z.enum(['openai', 'gemini']), apiKey: z.string().min(1), model: z.string().min(1),
