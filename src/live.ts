@@ -7,15 +7,33 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
     const token = await accessToken();
     if (!endpoint || !token) throw new Error('Canlı analiz için sunucu ve veli oturumu gerekli.');
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 85000);
+    const timer = setTimeout(() => controller.abort(), 135000);
     try {
       const response = await fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token,
         ...(publishableKey ? { apikey: publishableKey } : {}) },
         body: JSON.stringify(input), signal: controller.signal,
       });
-      if (!response.ok) throw new Error('Analiz tamamlanamadı. Yeniden deneyin.');
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({})) as { error?: string };
+        const messages: Record<string, string> = {
+          answer_unverified: 'Çözüm ile bağımsız kontrol uyuşmadı. Sorunun tamamı net görünecek şekilde fotoğrafı yeniden çekip deneyin.',
+          ai_timeout: 'Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.',
+          ai_unavailable: 'Gemini analiz servisine şu an ulaşılamıyor. Biraz sonra yeniden deneyin.',
+        };
+        const message = body.error ? messages[body.error] : undefined;
+        if (message) throw new Error(message);
+        if (response.status === 401 || response.status === 403) throw new Error('Canlı analiz oturumu geçersiz. Uygulamayı kapatıp yeniden açın.');
+        if (response.status === 413) throw new Error('Fotoğraf çok büyük. Daha küçük veya daha net bir fotoğraf seçin.');
+        if (response.status === 422) throw new Error('Soru veya fotoğraf verisi okunamadı. Fotoğrafı yeniden seçip deneyin.');
+        if (response.status === 409) throw new Error('Veli hesabındaki sınıf bilgisi değişmiş. Uygulamayı yeniden açın.');
+        if (response.status === 504) throw new Error('Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.');
+        throw new Error('Analiz servisi yanıt veremedi. Biraz sonra yeniden deneyin.');
+      }
       return await response.json();
+    } catch (error) {
+      if (controller.signal.aborted) throw new Error('Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.');
+      throw error;
     } finally { clearTimeout(timer); }
   }
   return {

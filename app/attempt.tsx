@@ -45,7 +45,11 @@ export default function AttemptScreen() {
           router.push('/results');
         } else router.push('/results');
       }
-      else setError('Yanıt doğrulanamadı. Fotoğrafı ve bağlantıyı kontrol edip tekrar deneyin.');
+      else {
+        const firstFailure = settled.find(entry => entry.status === 'rejected');
+        const reason = firstFailure?.status === 'rejected' ? firstFailure.reason : undefined;
+        setError(reason instanceof Error ? reason.message : 'Analiz tamamlanamadı. Fotoğrafı ve bağlantıyı kontrol edip yeniden deneyin.');
+      }
     } finally { setBusy(false); }
   }
   const allReady = questions.every(q => state.attempts[q.id]?.status);

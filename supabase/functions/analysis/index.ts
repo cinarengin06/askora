@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { analysisRequest } from '../../../src/contracts.ts';
-import { createProvider, providerConfig } from '../../../server/providers.ts';
+import { AnswerVerificationError, createProvider, providerConfig } from '../../../server/providers.ts';
 
 const maxBytes = 12_500_000;
 const reply = (status: number, body: unknown = {}) =>
@@ -19,6 +19,7 @@ Deno.serve(async (request: Request) => {
   });
   if (!config.success || !url || !key) return reply(503);
   if (Number(request.headers.get('content-length')) > maxBytes) return reply(413);
+  let action = 'unknown';
   try {
     const client = createClient(url, key, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -43,11 +44,18 @@ Deno.serve(async (request: Request) => {
     const parsed = analysisRequest.safeParse(value);
     if (!parsed.success) return reply(422);
     const input = parsed.data;
+    action = input.action;
     const provider = createProvider(config.data);
     if (input.action === 'detect') return reply(200, await provider.detect(input.image));
     if (profile && input.grade !== profile.grade) return reply(409);
     return reply(200, await provider.solve(input));
   } catch (error) {
-    return reply(error instanceof Error && error.name === 'TimeoutError' ? 504 : 502);
+    if (error instanceof AnswerVerificationError) return reply(422, { error: 'answer_unverified' });
+    const timedOut = error instanceof Error && error.name === 'TimeoutError';
+    console.error('analysis_failed', {
+      action,
+      errorName: error instanceof Error ? error.name : 'UnknownError',
+    });
+    return reply(timedOut ? 504 : 502, { error: timedOut ? 'ai_timeout' : 'ai_unavailable' });
   }
 });
