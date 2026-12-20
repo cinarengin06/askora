@@ -3,6 +3,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View, Platform } from 'react-n
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
+import { SvgXml } from 'react-native-svg';
 import token from '../tokens.json';
 import { EMAIL_LOGIN_ENABLED } from './features';
 
