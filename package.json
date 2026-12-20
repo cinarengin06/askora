@@ -5,8 +5,8 @@
   "scripts": {
     "test": "node --import tsx --test tests/*.test.ts",
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo run:android",
+    "ios": "expo run:ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "server": "node --env-file-if-exists=.env --import tsx server/index.ts"
@@ -19,6 +19,7 @@
     "expo": "~54.0.0",
     "expo-constants": "~18.0.14",
     "expo-file-system": "~19.0.24",
+    "expo-font": "~14.0.12",
     "expo-image-manipulator": "~14.0.8",
     "expo-image-picker": "~17.0.11",
     "expo-linking": "~8.0.12",
