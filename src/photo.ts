@@ -31,7 +31,7 @@ export async function pickPhoto(camera: boolean, crop = true) {
   return destination.uri;
 }
 
-export async function encodePhoto(uri: string, region?: import('./services').Region) {
+export async function encodePhoto(uri: string, region?: import('./services').Region, preview = false) {
   const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
   const context = ImageManipulator.manipulate(uri);
   const source = await context.renderAsync();
@@ -40,9 +40,10 @@ export async function encodePhoto(uri: string, region?: import('./services').Reg
   const height = Math.floor(source.height * h);
   if (!width || !height) throw new Error('Fotoğraf sınırlarını kontrol edin.');
   context.crop({ originX: Math.floor(x * source.width), originY: Math.floor(y * source.height), width, height });
-  if (Math.max(width, height) > 2048) context.resize(width > height ? { width: 2048 } : { height: 2048 });
+  const limit = preview ? 1440 : 2048;
+  if (Math.max(width, height) > limit) context.resize(width > height ? { width: limit } : { height: limit });
   const image = await context.renderAsync();
-  const file = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.85, base64: true });
+  const file = await image.saveAsync({ format: SaveFormat.JPEG, compress: preview ? 0.76 : 0.85, base64: true });
   try {
     if (!file.base64 || file.base64.length > 5_999_970) throw new Error('Fotoğrafı kırpıp tekrar deneyin.');
     return 'data:image/jpeg;base64,' + file.base64;

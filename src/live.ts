@@ -2,7 +2,7 @@ import { pageSchema, resultSchema, type AnalysisService, type Region } from './s
 import { type AnalysisRequest } from './contracts';
 
 export function createLiveService(endpoint: string, accessToken: () => Promise<string>,
-  encode: (uri: string, region?: Region) => Promise<string>, publishableKey?: string): AnalysisService {
+  encode: (uri: string, region?: Region, preview?: boolean) => Promise<string>, publishableKey?: string): AnalysisService {
   async function request(input: AnalysisRequest): Promise<unknown> {
     const token = await accessToken();
     if (!endpoint || !token) throw new Error('Canlı analiz için sunucu ve veli oturumu gerekli.');
@@ -34,13 +34,16 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
       return await response.json();
     } catch (error) {
       if (controller.signal.aborted) throw new Error('Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.');
+      if (error instanceof TypeError && /network request failed|failed to fetch/i.test(error.message)) {
+        throw new Error('Analiz sırasında bağlantı kesildi. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      }
       throw error;
     } finally { clearTimeout(timer); }
   }
   return {
     async detect({ photo }) {
       if (!photo) throw new Error('Bir fotoğraf seçin.');
-      const page = pageSchema.parse(await request({ action: 'detect', image: await encode(photo) }));
+      const page = pageSchema.parse(await request({ action: 'detect', image: await encode(photo, undefined, true) }));
       // Never use model-generated keys as properties on an attempts object.
       return { ...page, id: 'live-' + page.id, regions: page.regions.map((region, index) => ({ ...region, id: 'q' + index })) };
     },
