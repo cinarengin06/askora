@@ -17,6 +17,7 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string };
         const messages: Record<string, string> = {
+          ai_quota: 'Gemini kullanım sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin.',
           answer_unverified: 'Çözüm ile bağımsız kontrol uyuşmadı. Sorunun tamamı net görünecek şekilde fotoğrafı yeniden çekip deneyin.',
           ai_timeout: 'Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.',
           ai_unavailable: 'Gemini analiz servisine şu an ulaşılamıyor. Biraz sonra yeniden deneyin.',

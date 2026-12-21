@@ -1,6 +1,6 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.120.1';
 import { analysisRequest } from '../../../src/contracts.ts';
-import { AnswerVerificationError, createProvider, providerConfig } from '../../../server/providers.ts';
+import { AnswerVerificationError, ProviderError, createProvider, providerConfig } from '../../../server/providers.ts';
 
 const maxBytes = 12_500_000;
 const reply = (status: number, body: unknown = {}) =>
@@ -54,8 +54,10 @@ Deno.serve(async (request: Request) => {
     const timedOut = error instanceof Error && error.name === 'TimeoutError';
     console.error('analysis_failed', {
       action,
+      providerStatus: error instanceof ProviderError ? error.status : undefined,
       errorName: error instanceof Error ? error.name : 'UnknownError',
     });
+    if (error instanceof ProviderError && error.status === 429) return reply(429, { error: 'ai_quota' });
     return reply(timedOut ? 504 : 502, { error: timedOut ? 'ai_timeout' : 'ai_unavailable' });
   }
 });

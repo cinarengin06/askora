@@ -20,22 +20,47 @@ export class AnswerVerificationError extends Error {
   }
 }
 
+export class ProviderError extends Error {
+  constructor(readonly status: number) {
+    super('Model çağrısı başarısız.');
+    this.name = 'ProviderError';
+  }
+}
+
 export function createProvider(config: z.infer<typeof providerConfig>, send = fetch, timeout = 40000) {
   async function complete<T>(schema: z.ZodType<T>, prompt: string, data: object, image?: string | string[]) {
-    const response = await send(endpoints[config.provider], {
+    const signal = AbortSignal.timeout(timeout);
+    const call = (model: string) => send(endpoints[config.provider], {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        model: config.model, response_format: { type: 'json_object' },
+        model, response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: instructions }, { role: 'user', content: [
           { type: 'text', text: [prompt, JSON.stringify(z.toJSONSchema(schema, { unrepresentable: 'any' })), JSON.stringify(data)].join('\n') },
           ...(image ? (Array.isArray(image) ? image : [image]).map(url => ({ type: 'image_url', image_url: { url } })) : []),
         ] }],
       }),
-      signal: AbortSignal.timeout(timeout),
+      signal,
     });
-    if (!response.ok) throw new Error('Model çağrısı başarısız.');
-    return schema.parse(JSON.parse(envelope.parse(await response.json()).choices[0].message.content));
+    async function generate(model: string) {
+      const response = await call(model);
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new ProviderError(response.status);
+      }
+      return schema.parse(JSON.parse(envelope.parse(await response.json()).choices[0].message.content));
+    }
+    try {
+      return await generate(config.model);
+    } catch (error) {
+      const fallback = 'gemini-3.5-flash-lite';
+      const retry = error instanceof ProviderError
+        ? [404, 429, 500, 502, 503, 504].includes(error.status)
+        : error instanceof SyntaxError || error instanceof z.ZodError;
+      if (!retry || signal.aborted || config.provider !== 'gemini' || config.model === fallback) throw error;
+      console.warn('analysis_fallback', error instanceof ProviderError ? error.status : 'invalid_output');
+      return generate(fallback);
+    }
   }
   async function detect(image: string) {
     const page = await complete(pageSchema, 'Yalnız soruları ayır. Çözme. bbox soldan, üstten, genişlik, yükseklik olarak 0–1 oranlarıdır. Kesik seçenek veya şekil varsa readable=false yaz. Ortak paragraf ve şekil açıklamalarını shared içine yerleştir. Soru yoksa regions boş olsun.', {}, image);
