@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, BackHandler, Animated, Easing, Modal, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { c } from './ui';
 
@@ -27,8 +27,14 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
     return () => animation.stop();
   }, [reduceMotion, turn]);
 
+  useEffect(() => {
+    if (!detecting) return;
+    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => back.remove();
+  }, [detecting]);
+
   const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
-  return <Modal visible presentationStyle="fullScreen" animationType="none" onRequestClose={() => {}}>
+  const content = (
     <View style={styles.screen} accessibilityViewIsModal accessible accessibilityRole="progressbar"
       accessibilityLabel={'Problemi Anlamaya Çalışıyorum. ' + detail} accessibilityState={{ busy: true }}>
       <View style={styles.halo}>
@@ -42,6 +48,10 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
       <Text style={styles.title}>Problemi Anlamaya Çalışıyorum</Text>
       <Text style={styles.detail}>{detail}</Text>
     </View>
+  );
+  // The iOS photo picker may still be dismissing its own view controller.
+  return detecting ? content : <Modal visible presentationStyle="fullScreen" animationType="none" onRequestClose={() => {}}>
+    {content}
   </Modal>;
 }
 

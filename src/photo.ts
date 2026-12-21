@@ -1,4 +1,5 @@
 import { Directory, File, Paths } from 'expo-file-system';
+import { copyAsync, moveAsync } from 'expo-file-system/legacy';
 import * as Picker from 'expo-image-picker';
 
 const staging = new Directory(Paths.cache, 'askora-session');
@@ -26,8 +27,8 @@ export async function pickPhoto(camera: boolean, crop = true) {
   const source = new File(result.assets[0].uri);
   staging.create({ idempotent: true, intermediates: true });
   const destination = new File(staging, Date.now() + '-' + source.name);
-  if (source.uri.startsWith(Paths.cache.uri) && source.uri.includes('/ImagePicker/')) source.move(destination);
-  else source.copy(destination);
+  const transfer = source.uri.startsWith(Paths.cache.uri) && source.uri.includes('/ImagePicker/') ? moveAsync : copyAsync;
+  await transfer({ from: source.uri, to: destination.uri });
   return destination.uri;
 }
 

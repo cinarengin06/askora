@@ -3,10 +3,10 @@ import { type AnalysisRequest } from './contracts';
 
 export function createLiveService(endpoint: string, accessToken: () => Promise<string>,
   encode: (uri: string, region?: Region, preview?: boolean) => Promise<string>, publishableKey?: string): AnalysisService {
-  async function request(input: AnalysisRequest): Promise<unknown> {
+  async function request(input: AnalysisRequest, controller = new AbortController()): Promise<unknown> {
     const token = await accessToken();
     if (!endpoint || !token) throw new Error('Canlı analiz için sunucu ve veli oturumu gerekli.');
-    const controller = new AbortController();
+    if (controller.signal.aborted) throw new Error('Analiz süresi doldu.');
     const timer = setTimeout(() => controller.abort(), 135000);
     try {
       const response = await fetch(endpoint, {
@@ -43,7 +43,23 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
   return {
     async detect({ photo }) {
       if (!photo) throw new Error('Bir fotoğraf seçin.');
-      const page = pageSchema.parse(await request({ action: 'detect', image: await encode(photo, undefined, true) }));
+      const controller = new AbortController();
+      let stage = 'Fotoğraf hazırlanamadı. Soruyu kırpıp yeniden seçin.';
+      const detect = async () => {
+        const image = await encode(photo, undefined, true);
+        if (controller.signal.aborted) throw new Error(stage);
+        stage = 'Soru algılama süresi doldu. Lütfen tekrar deneyin.';
+        return pageSchema.parse(await request({ action: 'detect', image }, controller));
+      };
+      // Include image preparation and session refresh in the upload deadline.
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => {
+          reject(new Error(stage));
+          controller.abort();
+        }, 55000);
+      });
+      const page = await Promise.race([detect(), deadline]).finally(() => clearTimeout(timer));
       // Never use model-generated keys as properties on an attempts object.
       return { ...page, id: 'live-' + page.id, regions: page.regions.map((region, index) => ({ ...region, id: 'q' + index })) };
     },
