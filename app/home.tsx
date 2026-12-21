@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { AnalysisLoader } from '../src/AnalysisLoader';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Art } from '../src/art';
@@ -13,12 +14,15 @@ export default function Home() {
   const state = useAskora();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [detecting, setDetecting] = useState(false);
   async function begin(example: Example, source?: 'camera' | 'gallery') {
+    if (busy) return;
     setBusy(true); setError('');
     let photo: string | undefined;
     try {
       photo = source ? await pickPhoto(source === 'camera') : undefined;
       if (source && !photo) return;
+      setDetecting(true);
       const page = await state.service.detect({ photo, example });
       state.start(page, photo);
       router.push('/selection');
@@ -26,7 +30,7 @@ export default function Home() {
       removePhoto(photo);
       setError(error instanceof Error ? error.message : 'Fotoğraf işlenemedi. Görüntüyü ve bağlantıyı kontrol edin.');
     }
-    finally { setBusy(false); }
+    finally { setDetecting(false); setBusy(false); }
   }
   return <Screen nav>
     <Text style={{ color: c.secondaryText, fontSize: 15 }}>{state.alias.trim() || 'Çocuğum'} · {state.grade}. sınıf</Text>
@@ -40,7 +44,7 @@ export default function Home() {
     </View>
     <Button icon="image" label="Galeriden seç" disabled={busy} onPress={() => void begin('multi', 'gallery')} />
     {error ? <Card warm><Text accessibilityLiveRegion="polite" style={{ color: c.text }}>{error}</Text></Card> : null}
-    {busy && <Copy>Soruları ayırıyoruz…</Copy>}
+    {detecting && <AnalysisLoader detecting />}
     <Button label="Örnek analizi gör · Demo" icon="file-text" disabled={busy} onPress={() => void begin('multi')} />
     <Heading>Son çalışmalar</Heading>
     {state.history.length ? <Button label={state.history[0].region.topic + '  ›'} onPress={() => router.push('/history')} />

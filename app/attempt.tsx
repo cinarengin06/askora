@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { AnalysisLoader } from '../src/AnalysisLoader';
 import { useState } from 'react';
 import { Image, TextInput, View } from 'react-native';
 import { pickPhoto, removePhoto } from '../src/photo';
@@ -27,7 +28,7 @@ export default function AttemptScreen() {
     catch (error) { setError(error instanceof Error ? error.message : 'Fotoğraf açılamadı.'); }
   }
   async function analyze() {
-    if (!page) return;
+    if (!page || busy) return;
     setBusy(true); setError('');
     try {
       const pending = questions.filter(q => !state.results.some(item => item.region.id === q.id && item.attempt === state.attempts[q.id]));
@@ -55,6 +56,7 @@ export default function AttemptScreen() {
   const allReady = questions.every(q => state.attempts[q.id]?.status);
   const isExample = page.id.startsWith('demo-');
   return <Screen footer={<Button primary label={busy ? 'Sorular işleniyor…' : isExample ? 'Örnek analizi gör' : 'Analiz et'} disabled={busy || !allReady} onPress={() => void analyze()} />}>
+    {busy && <AnalysisLoader />}
     <Title>Ne oldu?</Title>
     <View style={s.row}>{questions.map((q, index) => <Button key={q.id} label={'Soru ' + q.number + (state.attempts[q.id]?.status ? ' · Hazır' : '')}
       selected={number === index} onPress={() => { setNumber(index); setError(''); }} />)}</View>
