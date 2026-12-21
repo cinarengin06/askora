@@ -3,6 +3,7 @@ import { z } from 'zod';
 const text = z.string().min(1);
 export const regionSchema = z.object({
   id: text, number: z.number().int().positive(), text, subject: text, topic: text,
+  rotation: z.number().int().min(0).max(270).multipleOf(90).optional(),
   bbox: z.tuple([z.number().min(0).max(1), z.number().min(0).max(1), z.number().positive().max(1), z.number().positive().max(1)])
     .refine(([x, y, w, h]) => x + w <= 1 && y + h <= 1),
   sharedRegionIds: z.array(text), readable: z.boolean(),

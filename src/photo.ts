@@ -34,18 +34,32 @@ export async function pickPhoto(camera: boolean, crop = true) {
 export async function encodePhoto(uri: string, region?: import('./services').Region, preview = false) {
   const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
   const context = ImageManipulator.manipulate(uri);
-  const source = await context.renderAsync();
-  const [x, y, w, h] = region?.bbox ?? [0, 0, 1, 1];
-  const width = Math.floor(source.width * w);
-  const height = Math.floor(source.height * h);
-  if (!width || !height) throw new Error('Fotoğraf sınırlarını kontrol edin.');
-  context.crop({ originX: Math.floor(x * source.width), originY: Math.floor(y * source.height), width, height });
-  const limit = preview ? 1440 : 2048;
-  if (Math.max(width, height) > limit) context.resize(width > height ? { width: limit } : { height: limit });
-  const image = await context.renderAsync();
-  const file = await image.saveAsync({ format: SaveFormat.JPEG, compress: preview ? 0.76 : 0.85, base64: true });
-  try {
-    if (!file.base64 || file.base64.length > 5_999_970) throw new Error('Fotoğrafı kırpıp tekrar deneyin.');
-    return 'data:image/jpeg;base64,' + file.base64;
-  } finally { new File(file.uri).delete(); }
+  if (region?.rotation) context.rotate(region.rotation);
+  if (!region) {
+    const { Image } = await import('react-native');
+    const { width, height } = await Image.getSize(uri);
+    const limit = preview ? 1440 : 2048;
+    if (Math.max(width, height) > limit) context.resize(width > height ? { width: limit } : { height: limit });
+  } else {
+    const source = await context.renderAsync();
+    const [x, y, w, h] = region.bbox;
+    const originX = Math.floor(source.width * x);
+    const originY = Math.floor(source.height * y);
+    const width = Math.min(source.width, Math.ceil(source.width * (x+w))) - originX;
+    const height = Math.min(source.height, Math.ceil(source.height * (y+h))) - originY;
+    if (!width || !height) throw new Error('Fotoğraf sınırlarını kontrol edin.');
+    const crop = ImageManipulator.manipulate(source);
+    crop.crop({ originX, originY, width, height });
+    if (Math.max(width, height) > 2048) crop.resize(width > height ? { width: 2048 } : { height: 2048 });
+    return jpegData(await crop.renderAsync(), 0.85);
+  }
+  return jpegData(await context.renderAsync(), preview ? 0.76 : 0.85);
+
+  async function jpegData(image: Awaited<ReturnType<typeof context.renderAsync>>, compress: number) {
+    const file = await image.saveAsync({ format: SaveFormat.JPEG, compress, base64: true });
+    try {
+      if (!file.base64 || file.base64.length > 5_999_970) throw new Error('Fotoğrafı kırpıp tekrar deneyin.');
+      return 'data:image/jpeg;base64,' + file.base64;
+    } finally { new File(file.uri).delete(); }
+  }
 }

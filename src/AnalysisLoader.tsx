@@ -30,7 +30,7 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
   const rotate = turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '360deg'] });
   return <Modal visible presentationStyle="fullScreen" animationType="none" onRequestClose={() => {}}>
     <View style={styles.screen} accessibilityViewIsModal accessible accessibilityRole="progressbar"
-      accessibilityLabel={'Analiz ve teşhis. ' + detail} accessibilityState={{ busy: true }}>
+      accessibilityLabel={'Problemi Anlamaya Çalışıyorum. ' + detail} accessibilityState={{ busy: true }}>
       <View style={styles.halo}>
         <Animated.View style={[styles.orbit, { transform: [{ rotate }] }]}>
           <View style={styles.dot} />
@@ -39,7 +39,7 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
           <Feather name={detecting ? 'aperture' : 'book-open'} size={34} color={c.onPrimary} />
         </View>
       </View>
-      <Text style={styles.title}>Analiz ve teşhis</Text>
+      <Text style={styles.title}>Problemi Anlamaya Çalışıyorum</Text>
       <Text style={styles.detail}>{detail}</Text>
     </View>
   </Modal>;
@@ -51,6 +51,6 @@ const styles = StyleSheet.create({
   orbit: { ...StyleSheet.absoluteFillObject, borderRadius: 68, borderWidth: 3, borderColor: 'transparent', borderTopColor: c.primary, alignItems: 'center' },
   dot: { width: 16, height: 16, borderRadius: 8, backgroundColor: c.accent, top: -9 },
   center: { width: 84, height: 84, borderRadius: 42, backgroundColor: c.primary, alignItems: 'center', justifyContent: 'center' },
-  title: { color: c.text, fontSize: 28, fontWeight: '700', marginTop: 32, textAlign: 'center' },
+  title: { color: c.text, fontSize: 28, textAlign: 'center', fontWeight: '700', marginTop: 32 },
   detail: { color: c.secondaryText, fontSize: 16, lineHeight: 24, maxWidth: 290, marginTop: 10, textAlign: 'center' },
 });
