@@ -4,6 +4,7 @@ import { Feather } from '@expo/vector-icons';
 import { c } from './ui';
 
 export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
+  const title = detecting ? 'Problemi Anlamaya Çalışıyorum' : 'Çözüm Önerileri Hazırlıyorum';
   const detail = detecting ? 'Fotoğraftaki sorular ve görseller inceleniyor…' : 'Çözüm ve veli rehberi hazırlanıyor…';
 
   useEffect(() => {
@@ -14,13 +15,13 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
 
   const content = (
     <View style={styles.screen} accessibilityViewIsModal accessible accessibilityRole="progressbar"
-      accessibilityLabel={'Problemi Anlamaya Çalışıyorum. ' + detail} accessibilityState={{ busy: true }}>
+      accessibilityLabel={title + '. ' + detail} accessibilityState={{ busy: true }}>
       <View style={styles.halo}>
         <View style={styles.center}>
           <Feather name={detecting ? 'aperture' : 'book-open'} size={34} color={c.onPrimary} />
         </View>
       </View>
-      <Text style={styles.title}>Problemi Anlamaya Çalışıyorum</Text>
+      <Text style={styles.title}>{title}</Text>
       <ActivityIndicator size="small" color={c.primary} style={{ marginTop: 14 }} />
       <Text style={styles.detail}>{detail}</Text>
     </View>

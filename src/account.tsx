@@ -4,7 +4,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Scenarios } from './Scenarios';
 import { Art } from './art';
-import * as SplashScreen from 'expo-splash-screen';
 import { TextInput, Pressable, Text, View, Keyboard } from 'react-native';
 import { Brand, Button, Copy, Screen, Title, s, c } from './ui';
 import { createLiveService } from './live';
@@ -96,9 +95,6 @@ export function Account({ children }: { children: ReactNode }) {
     });
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
-  useEffect(() => {
-    if (authReady && !owner && mode !== 'demo') void SplashScreen.hideAsync();
-  }, [authReady, owner]);
   if (mode === 'demo') return <Session service={demoService}>{children}</Session>;
   if (client && live && owner) return <Session key={owner} service={EMAIL_LOGIN_ENABLED ? live : hybrid} account={{ owner, client, anonymous }}>{children}</Session>;
   if (!authReady) return <Screen modeBadge={false}><Title>Askora hazırlanıyor</Title><Copy>Güvenli veli oturumu açılıyor…</Copy></Screen>;
