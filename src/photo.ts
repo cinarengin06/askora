@@ -1,17 +1,22 @@
+import { Image } from 'react-native';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Directory, File, Paths } from 'expo-file-system';
 import { copyAsync, moveAsync } from 'expo-file-system/legacy';
 import * as Picker from 'expo-image-picker';
 
+const dimensions = new Map<string, { width: number; height: number }>();
 const staging = new Directory(Paths.cache, 'askora-session');
 export function removePhoto(uri?: string) {
   if (!uri || !uri.startsWith(staging.uri.replace(/\/$/, '') + '/')) return;
   try {
+    dimensions.delete(uri);
     const file = new File(uri);
     if (file.exists) file.delete();
   } catch { /* Retry when the session closes. */ }
 }
 export function clearPhotos() {
   try {
+    dimensions.clear();
     if (staging.exists) staging.delete();
   } catch { /* Retry at the next launch. */ }
 }
@@ -29,16 +34,16 @@ export async function pickPhoto(camera: boolean, crop = true) {
   const destination = new File(staging, Date.now() + '-' + source.name);
   const transfer = source.uri.startsWith(Paths.cache.uri) && source.uri.includes('/ImagePicker/') ? moveAsync : copyAsync;
   await transfer({ from: source.uri, to: destination.uri });
+  const { width, height } = result.assets[0];
+  if (width > 0 && height > 0) dimensions.set(destination.uri, { width, height });
   return destination.uri;
 }
 
 export async function encodePhoto(uri: string, region?: import('./services').Region, preview = false) {
-  const { ImageManipulator, SaveFormat } = await import('expo-image-manipulator');
   const context = ImageManipulator.manipulate(uri);
   if (region?.rotation) context.rotate(region.rotation);
   if (!region) {
-    const { Image } = await import('react-native');
-    const { width, height } = await Image.getSize(uri);
+    const { width, height } = dimensions.get(uri) ?? await Image.getSize(uri);
     const limit = preview ? 1440 : 2048;
     if (Math.max(width, height) > limit) context.resize(width > height ? { width: limit } : { height: limit });
   } else {
