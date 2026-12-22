@@ -27,8 +27,7 @@ export default function Welcome() {
   </Screen>;
   if (state.returning) return <Redirect href="/home" />;
   if (state.account) return <Redirect href="/profile" />;
-  return <Screen modeBadge={false} footer={<><Button primary label="Başlayalım" onPress={() => router.push('/intro')} />
-    <Button label="Örneği incele" onPress={() => router.push('/home')} /></>}>
+  return <Screen modeBadge={false} footer={<Button primary label="Başlayalım" onPress={() => router.push('/intro')} />}>
     <Brand />
     <Art name="family" style={{ width: artWidth, height: artWidth * 0.9, borderRadius: 23, alignSelf: 'center' }} />
     <Copy>VELİLER İÇİN ÖĞRENME DESTEĞİ</Copy>

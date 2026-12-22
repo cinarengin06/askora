@@ -14,7 +14,7 @@ export default function Check() {
   const [assisted, setAssisted] = useState(saved?.assisted);
   if (!item) return <Screen><Copy>Kontrol için bir soru seçin.</Copy></Screen>;
   const check = item.result.check;
-  return <Screen footer={<Button primary label={state.account ? 'Gelişime git' : 'Örnek haftayı incele'} onPress={() => router.push('/progress')} />}>
+  return <Screen footer={<Button primary label="Gelişime git" onPress={() => router.push('/progress')} />}>
     <Title>Şimdi o denesin.</Title><Copy>Yanıtı söylemeden sorun. Nasıl düşündüğünü açıklamasını isteyin.</Copy>
     <Card><Heading>{check.prompt}</Heading></Card>
     {[...check.choices, 'Henüz denemedik'].map((label, index) => <Button key={label} label={label} selected={choice === index}

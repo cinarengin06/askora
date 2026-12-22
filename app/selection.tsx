@@ -27,6 +27,6 @@ export default function Selection() {
     {readable.map(q => <Button key={q.id} label={q.number + '.  ' + q.text} selected={state.selected.includes(q.id)}
       onPress={() => state.setSelected(previous => previous.includes(q.id) ? previous.filter(id => id !== q.id) : [...previous, q.id])} />)}
     {(!readable.length || readable.length < page.regions.length) && <Card warm><Copy>Soru okunamıyor. Biraz daha uzaktan yeniden çekin.</Copy></Card>}
-    <Button label={state.account ? 'Yeni fotoğraf seç' : 'Başka fotoğraf veya örnek seç'} onPress={() => router.navigate('/home')} />
+    <Button label="Yeni fotoğraf seç" onPress={() => router.navigate('/home')} />
   </Screen>;
 }

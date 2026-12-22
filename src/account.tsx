@@ -2,8 +2,11 @@ import 'react-native-url-polyfill/auto';
 import { createClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useState, type ReactNode } from 'react';
-import { TextInput } from 'react-native';
-import { Button, Copy, Screen, Title, s } from './ui';
+import { Scenarios } from './Scenarios';
+import { Art } from './art';
+import * as SplashScreen from 'expo-splash-screen';
+import { TextInput, Pressable, Text, View, Keyboard } from 'react-native';
+import { Brand, Button, Copy, Screen, Title, s, c } from './ui';
 import { createLiveService } from './live';
 import { encodePhoto } from './photo';
 import { Session } from './state';
@@ -31,6 +34,8 @@ const live = client && endpoint ? createLiveService(endpoint, async () => {
 const hybrid = live ? createHybridService(live, demoService) : demoService;
 
 export function Account({ children }: { children: ReactNode }) {
+  const [examples, setExamples] = useState(false);
+  const [focusEmail, setFocusEmail] = useState(false);
   const [owner, setOwner] = useState('');
   const [anonymous, setAnonymous] = useState(false);
   const [authReady, setAuthReady] = useState(mode === 'demo' || !client || !live);
@@ -91,6 +96,9 @@ export function Account({ children }: { children: ReactNode }) {
     });
     return () => subscription?.data.subscription.unsubscribe();
   }, []);
+  useEffect(() => {
+    if (authReady && !owner && mode !== 'demo') void SplashScreen.hideAsync();
+  }, [authReady, owner]);
   if (mode === 'demo') return <Session service={demoService}>{children}</Session>;
   if (client && live && owner) return <Session key={owner} service={EMAIL_LOGIN_ENABLED ? live : hybrid} account={{ owner, client, anonymous }}>{children}</Session>;
   if (!authReady) return <Screen modeBadge={false}><Title>Askora hazırlanıyor</Title><Copy>Güvenli veli oturumu açılıyor…</Copy></Screen>;
@@ -167,7 +175,22 @@ export function Account({ children }: { children: ReactNode }) {
       setAuthReady(true);
     }
   }
-  return <Screen>
+  return <Screen modeBadge={false}>
+    <Brand />
+    {!sentEmail && !focusEmail && <Pressable accessibilityRole="button" accessibilityLabel="Örnek Kullanım Senaryoları" disabled={busy}
+      onPress={() => { Keyboard.dismiss(); setFocusEmail(false); setExamples(true); }}
+      style={({pressed}) => ({backgroundColor:c.surface,borderRadius:22,overflow:'hidden',opacity:pressed?0.8:1})}>
+      <Art name="family" style={{ width:'100%',height:148 }} />
+      <View style={{padding:16,gap:6}}>
+        <Text style={{color:c.primary,fontSize:13,fontWeight:'700'}}>6. SINIF  ·  4 ÖRNEK  ·  GİRİŞ GEREKMEZ</Text>
+        <Text style={{color:c.text,fontWeight:'800',fontSize:21}}>Örnek Kullanım Senaryoları</Text>
+        <Copy>Çocuğun cevabından yola çıkarak nasıl yardımcı olabileceğini gör.</Copy>
+        <Text style={{color:c.primary,fontSize:16,fontWeight:'700'}}>Örnekleri keşfet  →</Text>
+      </View>
+    </Pressable>}
+    {examples && <Scenarios close={() => setExamples(false)} login={() => {
+      setExamples(false); setMessage(''); setFocusEmail(true);
+    }} />}
     <Title>{sentEmail ? 'E-postanı kontrol et' : 'Veli girişi'}</Title>
     <Copy>{sentEmail
       ? `${sentEmail} adresine gelen son 6 haneli kodu gir.`
@@ -181,11 +204,14 @@ export function Account({ children }: { children: ReactNode }) {
       <Button label={resendWait ? `Yeniden göndermek için ${resendWait} sn bekle` : 'Tekrar gönder'} disabled={busy || resendWait > 0} onPress={() => void resendCode()} />
       <Button label="E-postayı değiştir" disabled={busy} onPress={() => { setSentEmail(''); setCode(''); setResendWait(0); setMessage(''); }} />
     </> : <>
-      <TextInput style={s.field} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+      <TextInput key={focusEmail ? "upload" : "login"} autoFocus={focusEmail} style={s.field} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
         autoComplete="email" textContentType="emailAddress" returnKeyType="send" onSubmitEditing={() => void sendCode()}
         placeholder="veli@ornek.com" accessibilityLabel="Veli e-posta adresi" />
       {!!message && <Copy>{message}</Copy>}
       <Button primary label={busy ? 'Kod gönderiliyor…' : 'Kod gönder'} disabled={busy || !email.trim()} onPress={() => void sendCode()} />
+      {focusEmail && <Button label="Örnek Kullanım Senaryoları" disabled={busy} onPress={() => {
+        Keyboard.dismiss(); setFocusEmail(false); setExamples(true);
+      }} />}
     </>}
   </Screen>;
 }
