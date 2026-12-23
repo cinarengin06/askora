@@ -38,7 +38,7 @@ export function RegionEditor({ uri, regions, save }: Props) {
       })}
     </Pressable>
     {regions.map(region => <Button key={region.id} icon="crop"
-      label={region.number + '. soru · Sınırları düzenle' + (region.rotation ? ' · ' + region.rotation + '°' : '')}
+      label={regions.length === 1 ? 'Soruyu düzenle' : region.number + '. soru · Sınırları düzenle' + (region.rotation ? ' · ' + region.rotation + '°' : '')}
       onPress={() => setActive(region)} />)}
     {active && <Editor uri={uri} region={active} ratio={ratio} close={() => setActive(undefined)}
       save={item => { save(item); setActive(undefined); }} />}

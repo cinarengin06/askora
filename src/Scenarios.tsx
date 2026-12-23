@@ -11,6 +11,7 @@ const lessons = [
     question: 'Dikdörtgen bahçenin köşeleri bir patikayla birleştiriliyor. Mor üçgenin alanı kaç metrekaredir?',
     answer: '8 × 6 = 48 m². Uzun kenarla kısa kenarı çarptım.',
     result: '24 m²', steps: ['Bahçenin tamamı 8 × 6 = 48 m².', 'Köşegen, bahçeyi üst üste gelebilen iki üçgene ayırır.', 'Mor bölge bu iki parçadan biri. 48 ÷ 2 = 24 m².'],
+    focus: 'Ela mor bölgenin bahçenin ne kadarını kapladığını gösterebiliyor mu?',
     evidence: 'Ela dikdörtgenin alanını doğru bulmuş. İşleminde yalnızca mor bölgeyi ayıran adım görünmüyor.',
     feedback: 'Bahçenin tamamını doğru hesapladın. Şimdi patikanın üzerinden kâğıdı kessek elimizde kaç eş parça olur? Mor parça bunların kaçı?',
     guide: 'Bir dikdörtgen çizip köşegeninden kesin. İki parçayı üst üste koymasını ve neden ikiye böldüğünü anlatmasını isteyin.',
@@ -21,6 +22,7 @@ const lessons = [
     question: 'A köşesinden BC tabanına ait yüksekliği çiz. Sonra üçgenin alanını bul. Her kare 1 cm × 1 cm.',
     answer: 'AB kenarını seçtim. Uzunluğu 5 cm. Alanı 8 × 5 ÷ 2 = 20 cm².',
     result: '16 cm²', steps: ['A’dan aşağı doğru, BC ile dik açı yapacak bir doğru parçası çiz.', 'Çizdiğin yükseklik 4 kare, yani 4 cm. Taban 8 cm.', 'Üçgenin alanı 8 × 4 ÷ 2 = 16 cm².'],
+    focus: 'Mert tabana dik olan yüksekliği gösterebiliyor mu?',
     evidence: 'Mert alan formülünü doğru kurmuş. Ancak tabana dik uzaklık yerine eğik kenarı kullanmış.',
     feedback: 'İkiye bölmeyi hatırladın. Şimdi defterin köşesini BC üzerine koy. A’ya ulaşmak için hangi çizgiyi takip etmelisin?',
     guide: 'Çözümdeki kesikli çizgiyi kapatın. A noktasından tabana kadar kareleri saymasını isteyin.',
@@ -31,6 +33,7 @@ const lessons = [
     question: 'Sürtünmesiz bir zemindeki kutuya aynı anda iki yatay kuvvet uygulanıyor. Bileşke kuvvetin büyüklüğü ve yönü nedir?',
     answer: '12 + 7 = 19 N. Sağdaki daha büyük, o yüzden sağa.',
     result: 'Sağa 5 N', steps: ['Oklar aynı doğrultuda, zıt yönlerde.', 'Sola 7 N, sağa uygulanan 12 N’un 7 N’luk kısmını dengeler.', '12 − 7 = 5 N kalır. Büyük kuvvet sağa yönelmiştir.'],
+    focus: 'Deniz kuvvetlerin yönlerini oklarla açıklayabiliyor mu?',
     evidence: 'Deniz yönü doğru belirlemiş. Kuvvetleri toplarken okların zıt yönlü oluşunu hesaba katmamış.',
     feedback: 'Büyük okun yönünü doğru okudun. İki tarafta da 7 N olsaydı ne kalırdı? Şimdi sağa 5 N daha ekleyelim.',
     guide: 'İki farklı renkte ok çizin. Önce aynı yöne, ardından ters yönlere yerleştirip hangi durumda toplayacağını sorun.',
@@ -41,6 +44,7 @@ const lessons = [
     question: 'Sınıf grubuna “Yarın okul tatil!” mesajı geldi. Kaynağı belli değil. Haberi doğrulama ilkesi açısından önce ne yapmalısın?',
     answer: 'Arkadaşlarım hazırlık yapabilsin diye hemen diğer sınıfa gönderirim.',
     result: 'Önce kaynağı kontrol et', steps: ['Mesajda resmî duyuru veya kaynak yok.', 'Hucurât suresinin 6. ayetindeki haberin doğruluğunu araştırma ilkesi, yanlış bilgiyle birine zarar vermemeyi hatırlatır.', 'Öğretmene sor veya okulun duyurusuna bak. Doğrulanmamış haberi iletme.'],
+    focus: 'Zeynep haberi paylaşmadan önce hangi kaynağa bakacağını söyleyebiliyor mu?',
     evidence: 'Zeynep arkadaşlarına yardım etmek istediğini söylüyor. Yanıtında haberin doğruluğunu nasıl kontrol edeceğine yer vermemiş.',
     feedback: 'Arkadaşlarını düşünmen çok güzel. Haber yanlışsa onlar ne yaşayabilir? Paylaşmadan önce kime sorabiliriz?',
     guide: 'Birlikte örnek bir duyuru yazın. Tarihi, kaynağı ve kimden doğrulanabileceğini sırayla bulmasını isteyin.',
@@ -81,7 +85,7 @@ function Diagram({ id, solved=false }: { id:number; solved?:boolean }) {
   </Svg>;
 }
 
-const tabs = ['Çözüm','Öğrenme Analizi','Veli Rehberi'];
+const tabs = ['Çözüm','Veli Rehberi','Öğrenme Analizi'];
 function Story({ id }: { id:number }) {
   const item = lessons[id];
   const [tab,setTab] = useState(0);
@@ -106,9 +110,10 @@ function Story({ id }: { id:number }) {
         {item.steps.map((step,i)=><View key={step} style={styles.row}>
           <Text style={styles.step}>{i+1}</Text><View style={{flex:1}}><Copy>{step}</Copy></View>
         </View>)}</Card>}
-      {tab===1 && <Card><Heading>Cevaptan ne anlıyoruz?</Heading><Copy>{item.evidence}</Copy>
+      {tab===2 && <Card><Heading>Neyi kontrol edelim?</Heading><Copy>{item.focus}</Copy>
+        <Heading>Olası açıklama</Heading><Copy>{item.evidence}</Copy>
         <Text style={styles.note}>Bu yorum yalnızca bu örnekteki cevaba dayanıyor.</Text></Card>}
-      {tab===2 && <Card><Heading>Birlikte deneyin</Heading><Copy>{item.guide}</Copy></Card>}
+      {tab===1 && <Card><Heading>Birlikte deneyin</Heading><Copy>{item.guide}</Copy></Card>}
       <View style={styles.paper}><Text style={styles.label}>Çocuğa geri bildirim</Text>
         <Text style={styles.quote}>“{item.feedback}”</Text></View>
       <Heading>Şimdi sıra sende</Heading><Copy>{item.check}</Copy>

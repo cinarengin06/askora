@@ -75,11 +75,12 @@ export default function AttemptScreen() {
         return restored;
       });
       setUndo(undefined); }} />}
+    <Heading>Çocuğun çözümü</Heading>
+    <Copy>Sorunun üzerindeki işlemleri ve işaretlenen şıkkı da inceleyeceğiz. Çözüm ayrı bir sayfadaysa fotoğrafını ekleyebilirsiniz.</Copy>
     <TextInput key={question.id + '-response'} maxLength={500} accessibilityLabel="Çocuğun yanıtı" placeholder="Çocuğun yanıtı · İsteğe bağlı" style={s.field} value={attempt?.response ?? ''} onChangeText={response => update({ response })} />
     <TextInput key={question.id + '-note'} maxLength={1000} accessibilityLabel="Veli notu" placeholder="Veli notu · İsteğe bağlı" style={s.field} multiline value={attempt?.note ?? ''} onChangeText={note => update({ note })} />
-    <Heading>İşlem fotoğrafı</Heading>
-    {attempt?.photo && <><Image accessibilityLabel="İşlem fotoğrafı" source={{ uri: attempt.photo }} resizeMode="contain" style={{ height: 170 }} />
-      <Button label="İşlem fotoğrafını kaldır" onPress={() => update({ photo: undefined })} /></>}
+    {attempt?.photo && <><Image accessibilityLabel="Ek çözüm fotoğrafı" source={{ uri: attempt.photo }} resizeMode="contain" style={{ height: 170 }} />
+      <Button label="Ek çözüm fotoğrafını kaldır" onPress={() => update({ photo: undefined })} /></>}
     <View style={s.row}><Button label="Fotoğraf çek" onPress={() => void attach(true)} /><Button label="Galeriden ekle" onPress={() => void attach(false)} /></View>
     {!allReady && <Copy>Devam etmek için her soruya bir durum seçin.</Copy>}
   </Screen>;
