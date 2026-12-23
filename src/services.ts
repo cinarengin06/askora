@@ -39,12 +39,18 @@ export interface AnalysisService {
 let nextResultId = 0;
 
 export async function solveSelected(service: AnalysisService, page: Page, selected: string[], attempts: Record<string, Attempt>, grade: number, photo?: string) {
-  return Promise.allSettled(page.regions.filter(region => selected.includes(region.id) && region.readable).map(async region => {
+  const regions = page.regions.filter(region => selected.includes(region.id) && region.readable);
+  const results: PromiseSettledResult<RecordItem>[] = [];
+  // Limit simultaneous full-resolution image decodes and provider requests.
+  for (let i = 0; i < regions.length; i += 2) {
+    results.push(...await Promise.allSettled(regions.slice(i, i + 2).map(async region => {
     const attempt = attempts[region.id];
     if (!attempt) throw new Error('Soru durumu eksik.');
     return {
       key: String(++nextResultId),
       region, attempt, result: await service.solve({ page, region, attempt, grade, photo }),
     };
-  }));
+    })));
+  }
+  return results;
 }

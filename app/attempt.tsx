@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { Stack, useRouter } from 'expo-router';
 import { AnalysisLoader } from '../src/AnalysisLoader';
 import { useState } from 'react';
 import { Image, TextInput, View } from 'react-native';
@@ -17,6 +17,7 @@ export default function AttemptScreen() {
   const page = state.page;
   const questions = page?.regions.filter(q => state.selected.includes(q.id) && q.readable) ?? [];
   const question = questions[number];
+  if (busy) return <><Stack.Screen options={{gestureEnabled:false}}/><AnalysisLoader /></>;
   if (!page || !question) return <Screen><Button label="Soru seç" onPress={() => router.replace('/selection')} /></Screen>;
   const attempt = state.attempts[question.id];
   function update(values: Partial<Attempt>) {
@@ -42,8 +43,7 @@ export default function AttemptScreen() {
       if (current.some(item => state.selected.includes(item.region.id))) {
         if (state.account && failed.length === 0) {
           state.releasePhotos();
-          router.dismissTo('/home');
-          router.push('/results');
+          router.replace('/results');
         } else router.push('/results');
       }
       else {
@@ -51,12 +51,14 @@ export default function AttemptScreen() {
         const reason = firstFailure?.status === 'rejected' ? firstFailure.reason : undefined;
         setError(reason instanceof Error ? reason.message : 'Analiz tamamlanamadı. Fotoğrafı ve bağlantıyı kontrol edip yeniden deneyin.');
       }
+    } catch {
+      setError('Sonuç açılamadı. Lütfen tekrar deneyin.');
     } finally { setBusy(false); }
   }
   const allReady = questions.every(q => state.attempts[q.id]?.status);
   const isExample = page.id.startsWith('demo-');
-  return <Screen footer={<Button primary label={busy ? 'Sorular işleniyor…' : isExample ? 'Örnek analizi gör' : 'Analiz et'} disabled={busy || !allReady} onPress={() => void analyze()} />}>
-    {busy && <AnalysisLoader />}
+  return <Screen footer={<>{!!error && <Copy>{error}</Copy>}<Button primary label={busy ? 'Sorular işleniyor…' : error ? 'Tekrar dene' : isExample ? 'Örnek analizi gör' : 'Analiz et'} disabled={busy || !allReady} onPress={() => void analyze()} /></>}>
+    <Stack.Screen options={{gestureEnabled:true}}/>
     <Title>Ne oldu?</Title>
     <View style={s.row}>{questions.map((q, index) => <Button key={q.id} label={'Soru ' + q.number + (state.attempts[q.id]?.status ? ' · Hazır' : '')}
       selected={number === index} onPress={() => { setNumber(index); setError(''); }} />)}</View>
@@ -79,7 +81,6 @@ export default function AttemptScreen() {
     {attempt?.photo && <><Image accessibilityLabel="İşlem fotoğrafı" source={{ uri: attempt.photo }} resizeMode="contain" style={{ height: 170 }} />
       <Button label="İşlem fotoğrafını kaldır" onPress={() => update({ photo: undefined })} /></>}
     <View style={s.row}><Button label="Fotoğraf çek" onPress={() => void attach(true)} /><Button label="Galeriden ekle" onPress={() => void attach(false)} /></View>
-    {!!error && <Copy>{error}</Copy>}
     {!allReady && <Copy>Devam etmek için her soruya bir durum seçin.</Copy>}
   </Screen>;
 }

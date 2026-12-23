@@ -42,9 +42,14 @@ export function createProvider(config: z.infer<typeof providerConfig>, send = fe
   async function complete<T>(schema: z.ZodType<T>, prompt: string, data: object, image?: string | string[]) {
     const detect = config.provider === 'gemini' && Object.is(schema, layoutSchema);
     const lite = 'gemini-3.5-flash-lite';
-    const primary = detect ? lite : config.model;
-    const fallback = primary === lite ? 'gemini-3.1-flash-lite' : lite;
-    const signal = AbortSignal.timeout(detect ? Math.min(timeout, 18000) : timeout);
+    const backup = 'gemini-3.1-flash-lite';
+    const stage = detect ? 'detect' : Object.is(schema, solutionSchema) ? 'solution'
+      : Object.is(schema, learningSchema) ? 'learning' : 'verification';
+    const models = config.provider !== 'gemini' ? [config.model] : [...new Set(
+      detect ? [lite, backup] :
+      stage === 'solution' ? [config.model, backup, lite] :
+      stage === 'verification' ? [backup, lite, config.model] : [lite, backup, config.model]
+    )];
     const call = (model: string, attemptSignal: AbortSignal) => send(endpoints[config.provider], {
       method: 'POST',
       headers: { Authorization: 'Bearer ' + config.apiKey, 'Content-Type': 'application/json' },
@@ -65,16 +70,26 @@ export function createProvider(config: z.infer<typeof providerConfig>, send = fe
       }
       return schema.parse(JSON.parse(envelope.parse(await response.json()).choices[0].message.content));
     }
-    try {
-      return await generate(primary, signal);
-    } catch (error) {
-      const retry = error instanceof ProviderError
-        ? [404, 429, 500, 502, 503, 504].includes(error.status)
-        : error instanceof SyntaxError || error instanceof z.ZodError || (detect && (signal.aborted || error instanceof TypeError));
-      if (!retry || (!detect && signal.aborted) || config.provider !== 'gemini') throw error;
-      console.warn('analysis_fallback', error instanceof ProviderError ? error.status : error instanceof Error ? error.name : 'invalid_output');
-      return generate(fallback, detect ? AbortSignal.timeout(Math.min(timeout, 25000)) : signal);
+    for (const [index, model] of models.entries()) {
+      const limit = detect ? [18000, 25000][index] : [20000, 14000, 12000][index];
+      const signal = AbortSignal.timeout(config.provider === 'gemini' ? Math.min(timeout, limit) : timeout);
+      try {
+        return await generate(model, signal);
+      } catch (error) {
+        const status = error instanceof ProviderError ? error.status : undefined;
+        const transient = status !== undefined ? [404, 429, 500, 502, 503, 504].includes(status)
+          : signal.aborted || error instanceof TypeError || error instanceof SyntaxError || error instanceof z.ZodError;
+        const retry = transient && index + 1 < models.length;
+        console.warn(retry ? 'analysis_fallback' : 'analysis_stage_failed', {
+          stage, model, status, errorName: error instanceof Error ? error.name : 'UnknownError',
+        });
+        if (!retry) throw error;
+        if (!detect && (status === 429 || (status ?? 0) >= 500)) {
+          await new Promise(resolve => setTimeout(resolve, 500 * 2 ** index + Math.random() * 400));
+        }
+      }
     }
+    throw new Error('Model unavailable');
   }
   async function detect(image: string) {
     const { questions } = await complete(layoutSchema,

@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ActivityIndicator, BackHandler, Modal, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { c } from './ui';
 
@@ -8,10 +8,9 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
   const detail = detecting ? 'Fotoğraftaki sorular ve görseller inceleniyor…' : 'Çözüm ve veli rehberi hazırlanıyor…';
 
   useEffect(() => {
-    if (!detecting) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => true);
     return () => back.remove();
-  }, [detecting]);
+  }, []);
 
   const content = (
     <View style={styles.screen} accessibilityViewIsModal accessible accessibilityRole="progressbar"
@@ -26,10 +25,8 @@ export function AnalysisLoader({ detecting = false }: { detecting?: boolean }) {
       <Text style={styles.detail}>{detail}</Text>
     </View>
   );
-  // The iOS photo picker may still be dismissing its own view controller.
-  return detecting ? content : <Modal visible presentationStyle="fullScreen" animationType="none" onRequestClose={() => {}}>
-    {content}
-  </Modal>;
+  return content;
+
 }
 
 const styles = StyleSheet.create({

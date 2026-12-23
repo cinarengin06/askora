@@ -1,22 +1,35 @@
 import { pageSchema, resultSchema, type AnalysisService, type Region } from './services';
 import { type AnalysisRequest } from './contracts';
 
+function isNetworkFailure(error: unknown) {
+  return error instanceof TypeError && /network request failed|failed to fetch/i.test(error.message);
+}
+
 export function createLiveService(endpoint: string, accessToken: () => Promise<string>,
   encode: (uri: string, region?: Region, preview?: boolean) => Promise<string>, publishableKey?: string): AnalysisService {
   async function request(input: AnalysisRequest, controller = new AbortController()): Promise<unknown> {
     const token = await accessToken();
     if (!endpoint || !token) throw new Error('Canlı analiz için sunucu ve veli oturumu gerekli.');
     if (controller.signal.aborted) throw new Error('Analiz süresi doldu.');
-    const timer = setTimeout(() => controller.abort(), 135000);
+    const timer = setTimeout(() => controller.abort(), 85000);
     try {
-      const response = await fetch(endpoint, {
+      const bodyText = JSON.stringify(input);
+      const send = () => fetch(endpoint, {
         method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token,
         ...(publishableKey ? { apikey: publishableKey } : {}) },
-        body: JSON.stringify(input), signal: controller.signal,
+        body: bodyText, signal: controller.signal,
+      });
+      const response = await send().catch(async error => {
+        // Retry only a lost transport, never a provider or validation response.
+        if (controller.signal.aborted || !isNetworkFailure(error)) throw error;
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        if (controller.signal.aborted) throw error;
+        return send();
       });
       if (!response.ok) {
         const body = await response.json().catch(() => ({})) as { error?: string };
         const messages: Record<string, string> = {
+          ai_busy: 'Analiz servisi şu an yoğun. Biraz bekleyip tekrar deneyin.',
           ai_quota: 'Gemini kullanım sınırına ulaşıldı. Lütfen daha sonra tekrar deneyin.',
           answer_unverified: 'Çözüm ile bağımsız kontrol uyuşmadı. Sorunun tamamı net görünecek şekilde fotoğrafı yeniden çekip deneyin.',
           ai_timeout: 'Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.',
@@ -34,8 +47,8 @@ export function createLiveService(endpoint: string, accessToken: () => Promise<s
       return await response.json();
     } catch (error) {
       if (controller.signal.aborted) throw new Error('Analiz zaman aşımına uğradı. Bağlantıyı kontrol edip yeniden deneyin.');
-      if (error instanceof TypeError && /network request failed|failed to fetch/i.test(error.message)) {
-        throw new Error('Analiz sırasında bağlantı kesildi. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+      if (isNetworkFailure(error)) {
+        throw new Error('Analiz servisine bağlanamadık. Bağlantınızı kontrol edip tekrar deneyin.');
       }
       throw error;
     } finally { clearTimeout(timer); }
